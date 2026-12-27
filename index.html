@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kingscolony.io</title>
+<meta name="description" content="Lead your King and your little soldiers: explore, build, craft and beat great creatures. Free to play in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2f6b2a">
+<link rel="icon" type="image/svg+xml" href="crown.svg">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2f6b2a; touch-action: none; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#wait { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #2f6b2a; color: #fff; font: bold 18px system-ui, sans-serif; text-align: center; padding: 20px; }
+#wait img { width: 96px; height: 96px; }
+#wait h1 { margin: 0; font-size: 32px; color: #ffd75e; text-shadow: 0 3px 0 #5a3210; }
+#track { width: min(320px, 80vw); height: 18px; border: 3px solid #5a3210; background: #1d441a; }
+#bar { width: 0; height: 100%; background: #ffc933; }
+#say { min-height: 1.4em; font-weight: normal; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="wait"><img src="crown.svg" alt=""><h1>kingscolony.io</h1><div id="track"><div id="bar"></div></div><div id="say" role="status">Waking up your colony...</div></div>
+<script>
+const canvas = document.getElementById("game"), wait = document.getElementById("wait"), bar = document.getElementById("bar"), say = document.getElementById("say");
+const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+// Fewer dots on very sharp screens, so the game stays quick.
+const dots = window.devicePixelRatio || 1, most = phone ? 2 : Math.max(1, Math.sqrt(1920 * 1200 / Math.max(1, innerWidth * innerHeight)));
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+function failed(text) { wait.style.display = "flex"; say.textContent = text; }
+const script = document.createElement("script");
+script.src = "Build/Web_7.loader.js";
+script.onerror = () => failed("The game could not be loaded. Check your internet and open the page again.");
+script.onload = () => createUnityInstance(canvas, {
+  dataUrl: "Build/Web_7.data.unityweb",
+  frameworkUrl: "Build/Web_7.framework.js.unityweb",
+  codeUrl: "Build/Web_7.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "DefaultCompany",
+  productName: "colony.io",
+  productVersion: "1.0",
+  // Without this a saved colony would be gone after closing the page.
+  autoSyncPersistentDataPath: true,
+  devicePixelRatio: Math.min(dots, most),
+  showBanner: (text, kind) => { console.log(kind || "note", text); if (kind === "error") failed("Something went wrong. Please open the page again."); }
+}, part => { bar.style.width = Math.round(100 * part) + "%"; if (part > 0.9) say.textContent = "Nearly there..."; })
+  .then(() => { wait.style.display = "none"; canvas.focus(); })
+  .catch(error => { console.error(error); failed("This browser could not start the game. Try the newest Chrome, Edge or Firefox."); });
+document.body.appendChild(script);
+</script>
+</body>
+</html>
