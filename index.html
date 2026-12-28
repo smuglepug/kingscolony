@@ -30,6 +30,25 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2f6b2a; tou
 <div id="turn"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd75e" stroke-width="1.6"><rect x="3" y="2" width="8" height="14" rx="1"/><rect x="8" y="14" width="14" height="8" rx="1" fill="#2f6b2a"/><path d="M14 5c4 0 6 2 6 6m-2.500-2L20 11.500 22.500 9"/></svg><div>Turn your phone sideways</div><button id="upright">Play upright instead</button></div>
 <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6"/></svg></button>
 <script>
+// The browser stops the game when the phone is locked or another tab is in front, but not its sound.
+// The game itself wakes a sleeping sound a few times a second, so that has to wait too until the page is back.
+const sounds = [];
+let isAway = document.hidden;
+for (const name of ["AudioContext", "webkitAudioContext"]) {
+  const Real = window[name];
+  if (!Real) continue;
+  window[name] = class extends Real {
+    constructor(...all) { super(...all); sounds.push(this); if (isAway) super.suspend(); }
+    resume() { return isAway ? Promise.resolve() : super.resume(); }
+  };
+}
+function listen(away) {
+  isAway = away;
+  for (const sound of sounds) if (sound.state !== "closed") (away ? sound.suspend() : sound.resume()).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => listen(document.hidden));
+addEventListener("pagehide", () => listen(true));
+addEventListener("pageshow", () => listen(document.hidden));
 const canvas = document.getElementById("game"), wait = document.getElementById("wait"), bar = document.getElementById("bar"), say = document.getElementById("say");
 const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 // Fewer dots on very sharp screens, so the game stays quick.
